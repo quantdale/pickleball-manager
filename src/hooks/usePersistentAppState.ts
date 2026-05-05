@@ -26,6 +26,20 @@ export function usePersistentAppState() {
     supabaseRepo.current
       .loadAll()
       .then((remoteState) => {
+        const localState = localRepo.current.loadSync()
+        const remoteHasData =
+          remoteState.players.length > 0 || remoteState.sessions.length > 0
+        const localHasData =
+          localState.players.length > 0 || localState.sessions.length > 0
+
+        // Guard: never overwrite non-empty local data with an empty remote result.
+        // This prevents data loss when Supabase tables are blank (new project,
+        // cleared DB, or a partial load failure that returns zero rows).
+        if (!remoteHasData && localHasData) {
+          setSupabaseMode(true)
+          return
+        }
+
         setStateRaw(remoteState)
         localRepo.current.saveAll(remoteState)
         setSupabaseMode(true)

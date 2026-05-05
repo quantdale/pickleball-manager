@@ -388,7 +388,7 @@
 }
 
 .nav-tab {
-  min-height: 2.4rem;
+  min-height: 2.75rem;
   padding: 0.4rem 0.85rem;
   border: 0;
   border-radius: 0.75rem;
@@ -466,7 +466,7 @@
 }
 
 .queue-status-button {
-  min-height: 2.2rem;
+  min-height: 2.75rem;
   padding: 0.3rem 0.8rem;
   border-radius: 999px;
   font: inherit;

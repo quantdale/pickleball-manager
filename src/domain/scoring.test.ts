@@ -43,4 +43,38 @@ describe('traditional side-out scoring', () => {
     expect(reverted.teamAScore).toBe(0)
     expect(reverted.history).toHaveLength(0)
   })
+
+  it('undo works correctly after a chain of multiple rallies', () => {
+    // Rally chain: A scores, A scores, B wins rally (side-out → B serves at 2-0-1)
+    let state = createTraditionalScoringState('A')
+    state = applyTraditionalRally(state, 'A') // A scores: 1-0-2, A serving
+    state = applyTraditionalRally(state, 'A') // A scores: 2-0-2, A serving
+    state = applyTraditionalRally(state, 'B') // side-out: 2-0-1, B serving
+
+    expect(getTraditionalScoreCall(state)).toBe('0-2-1')
+    expect(state.teamAScore).toBe(2)
+    expect(state.teamBScore).toBe(0)
+
+    // Undo the side-out → back to A serving 2-0
+    state = undoTraditionalRally(state)
+    expect(getTraditionalScoreCall(state)).toBe('2-0-2')
+    expect(state.servingTeam).toBe('A')
+
+    // Undo A's second point
+    state = undoTraditionalRally(state)
+    expect(getTraditionalScoreCall(state)).toBe('1-0-2')
+    expect(state.teamAScore).toBe(1)
+
+    // Undo A's first point → back to start
+    state = undoTraditionalRally(state)
+    expect(getTraditionalScoreCall(state)).toBe('0-0-2')
+    expect(state.teamAScore).toBe(0)
+    expect(state.history).toHaveLength(0)
+  })
+
+  it('undo on initial state is a no-op', () => {
+    const start = createTraditionalScoringState('A')
+    const unchanged = undoTraditionalRally(start)
+    expect(unchanged).toBe(start)
+  })
 })

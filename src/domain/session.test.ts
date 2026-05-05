@@ -71,8 +71,116 @@ describe('session calculations', () => {
     expect(bea?.paymentShare).toBeCloseTo(83.33, 2)
   })
 
-  it('rejects three filled slots', () => {
-    const result = validateGameSlots({
+  it('zero-game players pay nothing and do not inflate others', () => {
+    const withWatcher: Session = {
+      id: 'session-2',
+      name: 'Watcher test',
+      createdAt: '2026-01-01T00:00:00.000Z',
+      courtRatePerHour: 100,
+      hoursRented: 1,
+      playerIds: ['ana', 'bea', 'cal', 'dan'],
+      status: 'active',
+      queue: [],
+      games: [
+        {
+          id: 'g1',
+          sessionId: 'session-2',
+          createdAt: '2026-01-01T00:00:00.000Z',
+          endedAt: '2026-01-01T00:20:00.000Z',
+          format: 'singles',
+          scoringMode: 'manual',
+          slots: { teamA1: 'ana', teamA2: '', teamB1: 'bea', teamB2: '' },
+          teamAPlayerIds: ['ana'],
+          teamBPlayerIds: ['bea'],
+          winningTeam: 'A',
+          finalScore: '11-5',
+        },
+      ],
+    }
+
+    // cal and dan are in playerIds but played zero games
+    const summary = calculateSessionSummary(withWatcher, players)
+    const cal = summary.playerSummaries.find((p) => p.playerId === 'cal')
+    const dan = summary.playerSummaries.find((p) => p.playerId === 'dan')
+    expect(cal?.paymentShare).toBe(0)
+    expect(dan?.paymentShare).toBe(0)
+
+    // Total payments must equal totalRent exactly
+    const total = summary.playerSummaries.reduce(
+      (sum, p) => sum + p.paymentShare,
+      0,
+    )
+    expect(Math.round(total * 100)).toBe(Math.round(summary.totalRent * 100))
+  })
+
+  it('total payments equal totalRent exactly after rounding distribution', () => {
+    // Use a rent that produces repeating decimal cost-per-slot
+    const session: Session = {
+      id: 'session-3',
+      name: 'Rounding test',
+      createdAt: '2026-01-01T00:00:00.000Z',
+      courtRatePerHour: 100,
+      hoursRented: 1,
+      playerIds: ['ana', 'bea', 'cal'],
+      status: 'completed',
+      queue: [],
+      games: [
+        {
+          id: 'g1',
+          sessionId: 'session-3',
+          createdAt: '2026-01-01T00:00:00.000Z',
+          endedAt: '2026-01-01T00:20:00.000Z',
+          format: 'singles',
+          scoringMode: 'manual',
+          slots: { teamA1: 'ana', teamA2: '', teamB1: 'bea', teamB2: '' },
+          teamAPlayerIds: ['ana'],
+          teamBPlayerIds: ['bea'],
+          winningTeam: 'A',
+          finalScore: '11-5',
+        },
+        {
+          id: 'g2',
+          sessionId: 'session-3',
+          createdAt: '2026-01-01T00:30:00.000Z',
+          endedAt: '2026-01-01T00:40:00.000Z',
+          format: 'singles',
+          scoringMode: 'manual',
+          slots: { teamA1: 'bea', teamA2: '', teamB1: 'cal', teamB2: '' },
+          teamAPlayerIds: ['bea'],
+          teamBPlayerIds: ['cal'],
+          winningTeam: 'B',
+          finalScore: '5-11',
+        },
+        {
+          id: 'g3',
+          sessionId: 'session-3',
+          createdAt: '2026-01-01T00:50:00.000Z',
+          endedAt: '2026-01-01T01:00:00.000Z',
+          format: 'singles',
+          scoringMode: 'manual',
+          slots: { teamA1: 'ana', teamA2: '', teamB1: 'cal', teamB2: '' },
+          teamAPlayerIds: ['ana'],
+          teamBPlayerIds: ['cal'],
+          winningTeam: 'A',
+          finalScore: '11-9',
+        },
+      ],
+    }
+
+    // totalRent = 100, totalPlayerSlots = 6, costPerSlot = 16.666...
+    // ana: 2 games → 33.333..., bea: 2 games → 33.333..., cal: 2 games → 33.333...
+    const threePlayers = players.filter((p) =>
+      ['ana', 'bea', 'cal'].includes(p.id),
+    )
+    const summary = calculateSessionSummary(session, threePlayers)
+    const total = summary.playerSummaries.reduce(
+      (sum, p) => sum + p.paymentShare,
+      0,
+    )
+    expect(Math.round(total * 100)).toBe(Math.round(summary.totalRent * 100))
+  })
+
+  it('rejects three filled slots', () => {    const result = validateGameSlots({
       teamA1: 'ana',
       teamA2: 'bea',
       teamB1: 'cal',

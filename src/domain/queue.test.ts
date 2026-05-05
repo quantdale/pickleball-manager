@@ -103,6 +103,16 @@ describe('suggestNextGame', () => {
     expect(all4).toContain('fay')
   })
 
+  it('suggests singles (first two) when exactly 3 waiting players available', () => {
+    const queue = [makeEntry('ana'), makeEntry('bea'), makeEntry('cal')]
+    const suggestion = suggestNextGame(queue, [])!
+    expect(suggestion.format).toBe('singles')
+    expect(suggestion.teamAPlayerIds).toHaveLength(1)
+    expect(suggestion.teamBPlayerIds).toHaveLength(1)
+    // cal is left out
+    expect([...suggestion.teamAPlayerIds, ...suggestion.teamBPlayerIds]).not.toContain('cal')
+  })
+
   it('does not include non-waiting players in suggestion', () => {
     const queue: QueueEntry[] = [
       makeEntry('ana', 'playing'),
