@@ -52,6 +52,10 @@ export function GameComposerCard({
   const [traditionalState, setTraditionalState] = useState(() =>
     createTraditionalScoringState('A'),
   )
+  const [traditionalActions, setTraditionalActions] = useState<TeamSide[]>([])
+  const [pendingGameDraft, setPendingGameDraft] = useState<NewGameDraft | null>(
+    null,
+  )
   const [error, setError] = useState('')
 
   // Apply queue suggestion when it arrives
@@ -72,6 +76,12 @@ export function GameComposerCard({
   const effectiveScoringMode =
     slotValidation.format === 'doubles' ? scoringMode : 'manual'
   const leader = getLeadingTeam(traditionalState)
+  const isTraditionalTrackerActive =
+    effectiveScoringMode === 'traditional' &&
+    slotValidation.valid &&
+    slotValidation.format === 'doubles'
+  const canUndoTraditionalAction = traditionalActions.length > 0
+  const lastTraditionalAction = traditionalActions.at(-1) ?? null
 
   function updateSlot(slotKey: keyof GameSlots, playerId: string) {
     setError('')
@@ -88,7 +98,32 @@ export function GameComposerCard({
     setManualScore('')
     setStartingTeam('A')
     setTraditionalState(createTraditionalScoringState('A'))
+    setTraditionalActions([])
+    setPendingGameDraft(null)
     setError('')
+  }
+
+  function applyRally(rallyWinner: TeamSide) {
+    if (!isTraditionalTrackerActive) {
+      return
+    }
+
+    setTraditionalState((current) => applyTraditionalRally(current, rallyWinner))
+    setTraditionalActions((current) => [...current, rallyWinner])
+  }
+
+  function undoRally() {
+    if (!canUndoTraditionalAction) {
+      return
+    }
+
+    setTraditionalState((current) => undoTraditionalRally(current))
+    setTraditionalActions((current) => current.slice(0, -1))
+  }
+
+  function getPendingResultCopy(draft: NewGameDraft) {
+    const winnerLabel = draft.winningTeam === 'A' ? 'Team A' : 'Team B'
+    return `End game as ${winnerLabel} win, ${draft.finalScore}?`
   }
 
   function availablePlayersForSlot(slotKey: keyof GameSlots) {
@@ -130,7 +165,7 @@ export function GameComposerCard({
         return
       }
 
-      onAddGame({
+      setPendingGameDraft({
         format: slotValidation.format,
         slots,
         teamAPlayerIds: slotValidation.teamAPlayerIds,
@@ -139,8 +174,6 @@ export function GameComposerCard({
         winningTeam: manualWinner,
         finalScore: manualScore.trim(),
       })
-
-      resetForm()
       return
     }
 
@@ -149,7 +182,7 @@ export function GameComposerCard({
       return
     }
 
-    onAddGame({
+    setPendingGameDraft({
       format: slotValidation.format,
       slots,
       teamAPlayerIds: slotValidation.teamAPlayerIds,
@@ -159,7 +192,14 @@ export function GameComposerCard({
       finalScore: `${traditionalState.teamAScore}-${traditionalState.teamBScore}`,
       finalCall: getTraditionalScoreCall(traditionalState),
     })
+  }
 
+  function confirmEndGame() {
+    if (!pendingGameDraft) {
+      return
+    }
+
+    onAddGame(pendingGameDraft)
     resetForm()
   }
 
@@ -300,9 +340,11 @@ export function GameComposerCard({
               <button
                 type="button"
                 className="ghost-button"
+                disabled={!isTraditionalTrackerActive}
                 onClick={() => {
                   setError('')
                   setTraditionalState(createTraditionalScoringState(startingTeam))
+                  setTraditionalActions([])
                 }}
               >
                 Reset tracker
@@ -323,6 +365,7 @@ export function GameComposerCard({
                     setError('')
                     setStartingTeam('A')
                     setTraditionalState(createTraditionalScoringState('A'))
+                    setTraditionalActions([])
                   }}
                 >
                   {teamLabel('A')}
@@ -338,6 +381,7 @@ export function GameComposerCard({
                     setError('')
                     setStartingTeam('B')
                     setTraditionalState(createTraditionalScoringState('B'))
+                    setTraditionalActions([])
                   }}
                 >
                   {teamLabel('B')}
@@ -346,12 +390,26 @@ export function GameComposerCard({
             </div>
 
             <div className="score-call-panel">
-              <p className="score-call-label">Current call</p>
-              <p className="score-call-value">
+              <p className="score-call-label">Current server and call</p>
+              <p className="serve-state-copy">
+                Team {traditionalState.servingTeam} serving -{' '}
                 {getTraditionalScoreCall(traditionalState)}
               </p>
+              <div className="team-score-grid">
+                <article className="team-score-card team-score-a">
+                  <p className="team-score-label">Team A</p>
+                  <p className="team-score-value">{traditionalState.teamAScore}</p>
+                </article>
+                <article className="team-score-card team-score-b">
+                  <p className="team-score-label">Team B</p>
+                  <p className="team-score-value">{traditionalState.teamBScore}</p>
+                </article>
+              </div>
               <p className="muted-note">
-                Serving team: {teamLabel(traditionalState.servingTeam)}
+                Last action:{' '}
+                {lastTraditionalAction
+                  ? `Team ${lastTraditionalAction} won rally`
+                  : 'No rallies yet'}
               </p>
             </div>
 
@@ -359,43 +417,76 @@ export function GameComposerCard({
               <button
                 type="button"
                 className="action-button team-a"
-                onClick={() =>
-                  setTraditionalState((current) =>
-                    applyTraditionalRally(current, 'A'),
-                  )
-                }
+                disabled={!isTraditionalTrackerActive}
+                onClick={() => applyRally('A')}
               >
                 Team A won rally
               </button>
               <button
                 type="button"
                 className="action-button team-b"
-                onClick={() =>
-                  setTraditionalState((current) =>
-                    applyTraditionalRally(current, 'B'),
-                  )
-                }
+                disabled={!isTraditionalTrackerActive}
+                onClick={() => applyRally('B')}
               >
                 Team B won rally
               </button>
               <button
                 type="button"
                 className="ghost-button"
-                onClick={() =>
-                  setTraditionalState((current) => undoTraditionalRally(current))
-                }
+                disabled={!canUndoTraditionalAction}
+                onClick={undoRally}
               >
                 Undo
               </button>
             </div>
+
+            {!isTraditionalTrackerActive ? (
+              <p className="muted-note">
+                Pick a valid doubles lineup to activate live score tracking.
+              </p>
+            ) : null}
           </div>
         )}
 
         {error ? <p className="error-text">{error}</p> : null}
 
-        <button type="submit" className="primary-button">
+        <button
+          type="submit"
+          className="primary-button"
+          disabled={
+            !slotValidation.valid ||
+            (effectiveScoringMode === 'manual'
+              ? !manualScore.trim()
+              : !isTraditionalTrackerActive || !leader) ||
+            Boolean(pendingGameDraft)
+          }
+        >
           End game and save
         </button>
+
+        {pendingGameDraft ? (
+          <div className="confirm-endgame-panel" role="alert">
+            <p className="confirm-endgame-title">
+              {getPendingResultCopy(pendingGameDraft)}
+            </p>
+            <div className="confirm-endgame-actions">
+              <button
+                type="button"
+                className="ghost-button"
+                onClick={() => setPendingGameDraft(null)}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="primary-button"
+                onClick={confirmEndGame}
+              >
+                Confirm and save
+              </button>
+            </div>
+          </div>
+        ) : null}
       </form>
     </section>
   )

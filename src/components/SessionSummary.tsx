@@ -1,6 +1,13 @@
+import { useMemo, useState } from 'react'
 import type { SessionSummary as SessionSummaryData } from '../domain/session'
 import type { Player, Session } from '../domain/types'
 import { formatDateTime, formatPercent, formatPhp } from '../lib/format'
+import {
+  getRoundedPaymentDisplay,
+  paymentRoundingModes,
+  type PaymentRoundingMode,
+} from '../lib/paymentRounding'
+import { formatSessionSummaryForShare } from '../lib/sessionSummaryText'
 
 type SessionSummaryProps = {
   players: Player[]
@@ -17,9 +24,47 @@ export function SessionSummary({
   tone,
   onEndSession,
 }: SessionSummaryProps) {
+  const [roundingMode, setRoundingMode] = useState<PaymentRoundingMode>('exact')
+  const [copyStatus, setCopyStatus] = useState('')
+
   const playerNameById = Object.fromEntries(
     players.map((player) => [player.id, player.name]),
   )
+
+  const playerRowsWithRoundedDisplay = useMemo(
+    () =>
+      summary.playerSummaries.map((playerSummary) => ({
+        ...playerSummary,
+        displayPayment: getRoundedPaymentDisplay(
+          playerSummary.paymentShare,
+          roundingMode,
+        ),
+      })),
+    [roundingMode, summary.playerSummaries],
+  )
+
+  async function copySummary() {
+    const payload = formatSessionSummaryForShare({
+      sessionName: session.name,
+      totalRent: summary.totalRent,
+      totalGames: summary.totalGames,
+      totalPlayerSlots: summary.totalPlayerSlots,
+      costPerPlayerSlot: summary.costPerPlayerSlot,
+      playerRows: playerRowsWithRoundedDisplay.map((row) => ({
+        name: row.name,
+        gamesPlayed: row.gamesPlayed,
+        amountToPay: row.displayPayment,
+      })),
+      roundingMode,
+    })
+
+    try {
+      await navigator.clipboard.writeText(payload)
+      setCopyStatus('Summary copied.')
+    } catch {
+      setCopyStatus('Copy failed. Please copy manually from this screen.')
+    }
+  }
 
   return (
     <section className={tone === 'active' ? 'card accent-card' : 'card'}>
@@ -65,14 +110,42 @@ export function SessionSummary({
           <p className="eyebrow">Per-player split</p>
           <h3>Payments and stats</h3>
         </div>
-        <p className="section-note">
-          Rent share follows actual game appearances only.
-        </p>
+        <button type="button" className="ghost-button" onClick={copySummary}>
+          Copy summary
+        </button>
       </div>
 
+      <p className="section-note">Rent share follows actual game appearances only.</p>
+      <div className="payment-rounding-panel">
+        <p className="muted-note">
+          Display mode for collection convenience. Exact amounts are unchanged.
+        </p>
+        <div className="segmented-control">
+          {paymentRoundingModes.map((mode) => (
+            <button
+              key={mode.value}
+              type="button"
+              className={
+                roundingMode === mode.value
+                  ? 'segment-button segment-button-active'
+                  : 'segment-button'
+              }
+              onClick={() => setRoundingMode(mode.value)}
+            >
+              {mode.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {copyStatus ? <p className="muted-note">{copyStatus}</p> : null}
+
       <div className="player-summary-list">
-        {summary.playerSummaries.map((playerSummary) => (
-          <article key={playerSummary.playerId} className="player-summary-card">
+        {playerRowsWithRoundedDisplay.map((playerSummary) => (
+          <article
+            key={playerSummary.playerId}
+            className="player-summary-card player-summary-stack"
+          >
             <div>
               <p className="player-summary-name">{playerSummary.name}</p>
               <p className="player-summary-meta">
@@ -80,7 +153,14 @@ export function SessionSummary({
                 {playerSummary.losses}L • {formatPercent(playerSummary.winRate)}
               </p>
             </div>
-            <strong>{formatPhp(playerSummary.paymentShare)}</strong>
+            <div className="player-payment-block">
+              <strong>{formatPhp(playerSummary.displayPayment)}</strong>
+              {roundingMode !== 'exact' ? (
+                <span className="player-summary-meta">
+                  Exact: {formatPhp(playerSummary.paymentShare)}
+                </span>
+              ) : null}
+            </div>
           </article>
         ))}
       </div>
@@ -94,7 +174,8 @@ export function SessionSummary({
 
       {session.games.length === 0 ? (
         <div className="empty-panel compact">
-          <p>No games recorded yet.</p>
+          <p>No completed games yet.</p>
+          <p>End and save each game to build the session summary.</p>
         </div>
       ) : (
         <div className="game-log">

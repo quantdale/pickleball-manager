@@ -188,7 +188,7 @@ describe('session calculations', () => {
     })
 
     expect(result.valid).toBe(false)
-    expect(result.error).toContain('Three filled slots')
+    expect(result.error).toContain('Invalid 3-player game')
   })
 
   it('rejects duplicate players in one game', () => {
@@ -200,6 +200,6 @@ describe('session calculations', () => {
     })
 
     expect(result.valid).toBe(false)
-    expect(result.error).toContain('only occupy one slot')
+    expect(result.error).toContain('Duplicate player selected')
   })
 })

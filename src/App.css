@@ -225,6 +225,12 @@
   text-align: center;
 }
 
+.serve-state-copy {
+  margin: 0.35rem 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
 .score-call-value {
   margin: 0.35rem 0;
   font-size: clamp(2rem, 10vw, 3.1rem);
@@ -232,8 +238,53 @@
   font-weight: 700;
 }
 
+.team-score-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 0.85rem 0;
+}
+
+.team-score-card {
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 1rem;
+  padding: 0.85rem;
+}
+
+.team-score-a {
+  background: rgba(122, 229, 130, 0.18);
+  border-color: rgba(122, 229, 130, 0.42);
+}
+
+.team-score-b {
+  background: rgba(110, 203, 245, 0.18);
+  border-color: rgba(110, 203, 245, 0.42);
+}
+
+.team-score-label {
+  margin: 0;
+  color: var(--muted-text);
+  font-size: 0.86rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.team-score-value {
+  margin: 0.2rem 0 0;
+  font-size: clamp(2.4rem, 14vw, 3.6rem);
+  font-family: var(--font-mono);
+  line-height: 1;
+  font-weight: 700;
+}
+
 .rally-grid .ghost-button {
   grid-column: 1 / -1;
+}
+
+.rally-grid .action-button {
+  min-height: 4rem;
+  font-size: 1.02rem;
+  font-weight: 700;
 }
 
 .action-button.team-a {
@@ -299,6 +350,39 @@
   font-weight: 700;
 }
 
+.player-summary-stack {
+  align-items: flex-start;
+}
+
+.player-payment-block {
+  text-align: right;
+}
+
+.payment-rounding-panel {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.confirm-endgame-panel {
+  border: 1px solid rgba(255, 209, 102, 0.5);
+  border-radius: 1rem;
+  background: rgba(255, 209, 102, 0.08);
+  padding: 0.9rem;
+  display: grid;
+  gap: 0.85rem;
+}
+
+.confirm-endgame-title {
+  margin: 0;
+  font-weight: 700;
+}
+
+.confirm-endgame-actions {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
 .game-log-score {
   text-align: right;
 }
@@ -331,7 +415,9 @@
   .field-grid.two-up,
   .slot-grid,
   .stat-grid,
-  .rally-grid {
+  .rally-grid,
+  .team-score-grid,
+  .confirm-endgame-actions {
     grid-template-columns: 1fr;
   }
 
@@ -343,6 +429,10 @@
   }
 
   .game-log-score {
+    text-align: left;
+  }
+
+  .player-payment-block {
     text-align: left;
   }
 }

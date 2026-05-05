@@ -75,7 +75,8 @@ export function validateGameSlots(slots: GameSlots): SlotValidation {
       filledCount: filledSlots.length,
       teamAPlayerIds: [],
       teamBPlayerIds: [],
-      error: 'A player can only occupy one slot per game.',
+      error:
+        'Duplicate player selected. A player can only occupy one slot in a game.',
     }
   }
 
@@ -124,7 +125,7 @@ export function validateGameSlots(slots: GameSlots): SlotValidation {
       teamAPlayerIds: [],
       teamBPlayerIds: [],
       error:
-        'Three filled slots is invalid. Use A1 and B1 for singles or fill all four for doubles.',
+        'Invalid 3-player game. Use A1 and B1 for singles, or fill all 4 slots for doubles.',
     }
   }
 

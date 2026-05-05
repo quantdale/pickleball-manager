@@ -217,10 +217,16 @@ function App() {
                 />
               </section>
             ) : (
-              <CreateSessionCard
-                players={state.players}
-                onCreateSession={createSession}
-              />
+              <section className="stack">
+                <div className="empty-panel compact">
+                  <p>No active session.</p>
+                  <p>Create one to start queueing and scoring games court-side.</p>
+                </div>
+                <CreateSessionCard
+                  players={state.players}
+                  onCreateSession={createSession}
+                />
+              </section>
             )}
           </div>
 

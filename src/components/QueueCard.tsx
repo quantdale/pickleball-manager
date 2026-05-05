@@ -39,6 +39,7 @@ export function QueueCard({
   onSuggestLineup,
 }: QueueCardProps) {
   const [suggestion, setSuggestion] = useState<SuggestedGame | null>(null)
+  const [suggestionMessage, setSuggestionMessage] = useState('')
 
   const playerById = Object.fromEntries(players.map((p) => [p.id, p]))
 
@@ -53,6 +54,16 @@ export function QueueCard({
 
   function handleSuggest() {
     const s = suggestNextGame(session.queue, session.games)
+
+    if (!s) {
+      setSuggestion(null)
+      setSuggestionMessage(
+        'No queue suggestion available yet. Mark at least 2 players as Waiting.',
+      )
+      return
+    }
+
+    setSuggestionMessage('')
     setSuggestion(s)
   }
 
@@ -60,6 +71,7 @@ export function QueueCard({
     if (!suggestion) return
     onSuggestLineup(suggestion)
     setSuggestion(null)
+    setSuggestionMessage('Lineup applied to game slots.')
   }
 
   const waiting = sortedQueue.filter((e) => e.status === 'waiting')
@@ -131,10 +143,11 @@ export function QueueCard({
           type="button"
           className="primary-button"
           onClick={handleSuggest}
-          disabled={waiting.length < 2}
         >
           Suggest next game
         </button>
+
+        {suggestionMessage ? <p className="muted-note">{suggestionMessage}</p> : null}
 
         {suggestion ? (
           <div className="suggestion-panel">
