@@ -48,3 +48,9 @@ Evidence precedence:
 ## Git safety
 
 Inspect status and the final diff. Do not discard unrelated work, rewrite history, force-push, or deploy as an incidental side effect of a documentation/code task. Commit only intentional, validated changes and report unavailable cloud/deployment validation explicitly.
+
+## Cross-project UX, DX, and AX principles
+
+Cut taglines, helper text and secondary labels. If a screen needs them to make sense, fix the layout.
+
+Make the best decision that will elevate all three: the user experience (UX), developer experience (DX), and agent experience (AX) always, without breaking anything.
