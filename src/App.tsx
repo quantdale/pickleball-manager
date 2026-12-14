@@ -1,280 +1,289 @@
+import { useEffect, useState } from 'react'
 import './App.css'
-import { useState } from 'react'
-import { CreateSessionCard } from './components/CreateSessionCard'
-import { GameComposerCard } from './components/GameComposerCard'
-import { LeaderboardView } from './components/LeaderboardView'
-import { NavTabs, type NavView } from './components/NavTabs'
-import { PlayerRosterCard } from './components/PlayerRosterCard'
-import { PlayerStatsView } from './components/PlayerStatsView'
-import { QueueCard } from './components/QueueCard'
-import { SessionSummary } from './components/SessionSummary'
-import { initializeQueue } from './domain/queue'
-import { calculateSessionSummary } from './domain/session'
-import type {
-  NewGameDraft,
-  NewSessionDraft,
-  Player,
-  QueueEntry,
-  Session,
-  SuggestedGame,
-} from './domain/types'
-import { usePersistentAppState } from './hooks/usePersistentAppState'
+import { ChampionshipPodium } from './reboot/components/ChampionshipPodium'
+import { CourtsideLounge } from './reboot/components/CourtsideLounge'
+import { LiveCourtArena } from './reboot/components/LiveCourtArena'
+import { ResortReceiptModal } from './reboot/components/ResortReceiptModal'
+import {
+  launchConfetti,
+  playMascotBoop,
+  playPaddlePop,
+  playShuffleChime,
+} from './reboot/soundAndConfetti'
+import {
+  RESORT_THEMES,
+  applyResortTheme,
+  getThemeById,
+  loadSavedTheme,
+  type ResortThemeId,
+} from './reboot/themes'
+import { useClubState } from './reboot/useClubState'
 
-function createId() {
-  return crypto.randomUUID()
-}
+type TabKey = 'arena' | 'lounge' | 'podium' | 'split'
 
-function App() {
-  const [state, setState, supabaseMode] = usePersistentAppState()
-  const [currentView, setCurrentView] = useState<NavView>('session')
-  const [suggestedLineup, setSuggestedLineup] = useState<SuggestedGame | null>(null)
+const DINK_QUIPS = [
+  'Stay out of the kitchen... unless you brought snacks! 🍍',
+  'Soft hands win championships — give me a crisp third-shot drop! 🏓',
+  'Sunscreen on, paddles up! Center Court is sizzling today! ☀️',
+  'Remember: a lucky net cord still counts as pure skill! 😉',
+  'Pet me again for +10% cross-court dink accuracy! ✨',
+  'Who is buying the post-match mango smoothies? Check Club Split! 🥭',
+]
 
-  const activeSession =
-    state.sessions.find((session) => session.status === 'active') ?? null
-  const completedSessions = state.sessions
-    .filter((session) => session.status === 'completed')
-    .sort((left, right) => {
-      const leftTime = left.endedAt ?? left.createdAt
-      const rightTime = right.endedAt ?? right.createdAt
+export function App() {
+  const club = useClubState()
 
-      return rightTime.localeCompare(leftTime)
-    })
+  const [activeTab, setActiveTab] = useState<TabKey>('arena')
+  const [themeId, setThemeId] = useState<ResortThemeId>(() => loadSavedTheme())
+  const [soundEnabled, setSoundEnabled] = useState(true)
+  const [receiptModalOpen, setReceiptModalOpen] = useState(false)
+  const [mascotLine, setMascotLine] = useState(
+    'Welcome to Smash Club! Tap the giant scores on Center Court to start a rally! 🏓',
+  )
+  const [mascotBouncing, setMascotBouncing] = useState(false)
+  const [petCount, setPetCount] = useState(0)
 
-  function addPlayer(name: string) {
-    const trimmedName = name.trim()
+  const currentTheme = getThemeById(themeId)
 
-    if (!trimmedName) {
-      return 'Enter a player name.'
-    }
+  useEffect(() => {
+    applyResortTheme(themeId)
+  }, [themeId])
 
-    const exists = state.players.some(
-      (player) => player.name.toLowerCase() === trimmedName.toLowerCase(),
+  const handleSelectTheme = (nextTheme: ResortThemeId) => {
+    setThemeId(nextTheme)
+    playPaddlePop(soundEnabled, 1.18)
+    const themeObj = getThemeById(nextTheme)
+    setMascotLine(
+      nextTheme === 'night-stadium'
+        ? 'Floodlights ON! Welcome to Night Lights Stadium! 🌙⚡'
+        : `Vibe switched to ${themeObj.name}! ${themeObj.emoji}`,
     )
-
-    if (exists) {
-      return 'That player already exists in the roster.'
-    }
-
-    const nextPlayer: Player = {
-      id: createId(),
-      name: trimmedName,
-      createdAt: new Date().toISOString(),
-    }
-
-    setState((current) => ({
-      ...current,
-      players: [...current.players, nextPlayer],
-    }))
-
-    return null
   }
 
-  function createSession(draft: NewSessionDraft) {
-    if (activeSession) {
-      return 'Finish the current session before starting a new one.'
+  const handlePetMascot = () => {
+    playMascotBoop(soundEnabled)
+    setMascotBouncing(true)
+    const nextCount = petCount + 1
+    setPetCount(nextCount)
+    setMascotLine(DINK_QUIPS[nextCount % DINK_QUIPS.length])
+    if (nextCount % 5 === 0) {
+      launchConfetti({ count: 36 })
     }
-
-    if (draft.playerIds.length < 2) {
-      return 'Pick at least two players for the session.'
-    }
-
-    if (draft.courtRatePerHour <= 0 || draft.hoursRented <= 0) {
-      return 'Court rate and hours rented must both be greater than zero.'
-    }
-
-    const nextSession: Session = {
-      id: createId(),
-      name: draft.name.trim() || 'Open play',
-      createdAt: new Date().toISOString(),
-      courtRatePerHour: draft.courtRatePerHour,
-      hoursRented: draft.hoursRented,
-      playerIds: draft.playerIds,
-      games: [],
-      status: 'active',
-      queue: initializeQueue(draft.playerIds),
-    }
-
-    setState((current) => ({
-      ...current,
-      sessions: [nextSession, ...current.sessions],
-    }))
-
-    return null
+    window.setTimeout(() => setMascotBouncing(false), 520)
   }
 
-  function updateSessionQueue(sessionId: string, queue: QueueEntry[]) {
-    setState((current) => ({
-      ...current,
-      sessions: current.sessions.map((session) =>
-        session.id === sessionId ? { ...session, queue } : session,
-      ),
-    }))
+  const handleSwitchTab = (tab: TabKey) => {
+    setActiveTab(tab)
+    playPaddlePop(soundEnabled, 1.04)
   }
 
-  function addGameToActiveSession(gameDraft: NewGameDraft) {
-    if (!activeSession) {
-      return
-    }
-
-    const createdAt = new Date().toISOString()
-
-    setState((current) => ({
-      ...current,
-      sessions: current.sessions.map((session) =>
-        session.id === activeSession.id
-          ? {
-              ...session,
-              games: [
-                ...session.games,
-                {
-                  id: createId(),
-                  sessionId: session.id,
-                  createdAt,
-                  endedAt: createdAt,
-                  ...gameDraft,
-                },
-              ],
-            }
-          : session,
-      ),
-    }))
-  }
-
-  function endActiveSession() {
-    if (!activeSession) {
-      return
-    }
-
-    const endedAt = new Date().toISOString()
-
-    setState((current) => ({
-      ...current,
-      sessions: current.sessions.map((session) =>
-        session.id === activeSession.id
-          ? {
-              ...session,
-              status: 'completed',
-              endedAt,
-            }
-          : session,
-      ),
-    }))
+  const handleReloadDemo = () => {
+    club.loadDemoClub()
+    playShuffleChime(soundEnabled)
+    setMascotLine(
+      'Sunday Sunshine Open Play restored! 8 players & 3 classic matches ready! 🌴',
+    )
   }
 
   return (
-    <main className="app-shell">
-      <NavTabs
-        currentView={currentView}
-        onChange={setCurrentView}
-        supabaseMode={supabaseMode}
-      />
+    <div className="smashclub-app">
+      {/* Sun-Drenched Resort Hero Banner */}
+      <header className="resort-hero">
+        <div
+          className="resort-hero-backdrop"
+          style={{ backgroundImage: `url(${currentTheme.heroImage})` }}
+          aria-hidden="true"
+        />
+        <div className="resort-hero-scrim" aria-hidden="true" />
 
-      {currentView === 'session' && (
-        <>
-          <section className="hero-panel">
-            <div>
-              <p className="eyebrow">Court-side open play</p>
-              <h1>PaddleSession</h1>
-              <p className="hero-copy">
-                Local-first session management for one phone: players, games,
-                fair rent split, and simple match tracking without marketplace
-                baggage.
-              </p>
-            </div>
-            <div className="hero-badges" aria-label="Product focus">
-              <span>Mobile-first</span>
-              <span>{supabaseMode ? 'Cloud sync' : 'Local storage'}</span>
-              <span>Fair rent split</span>
-            </div>
-          </section>
-
-          <div className="dashboard-grid">
-            <PlayerRosterCard players={state.players} onAddPlayer={addPlayer} />
-
-            {activeSession ? (
-              <section className="stack">
-                <QueueCard
-                  session={activeSession}
-                  players={state.players}
-                  onUpdateQueue={(queue) =>
-                    updateSessionQueue(activeSession.id, queue)
-                  }
-                  onSuggestLineup={(suggestion) => setSuggestedLineup(suggestion)}
-                />
-                <GameComposerCard
-                  players={state.players}
-                  session={activeSession}
-                  onAddGame={addGameToActiveSession}
-                  suggestedLineup={suggestedLineup}
-                  onSuggestionConsumed={() => setSuggestedLineup(null)}
-                />
-                <SessionSummary
-                  players={state.players}
-                  session={activeSession}
-                  summary={calculateSessionSummary(activeSession, state.players)}
-                  tone="active"
-                  onEndSession={endActiveSession}
-                />
-              </section>
-            ) : (
-              <section className="stack">
-                <div className="empty-panel compact">
-                  <p>No active session.</p>
-                  <p>Create one to start queueing and scoring games court-side.</p>
-                </div>
-                <CreateSessionCard
-                  players={state.players}
-                  onCreateSession={createSession}
-                />
-              </section>
-            )}
-          </div>
-
-          <section className="history-section">
-            <div className="section-title-row">
-              <div>
-                <p className="eyebrow">Completed sessions</p>
-                <h2>Recent wraps</h2>
-              </div>
-              <p className="section-note">
-                Session summaries persist{' '}
-                {supabaseMode
-                  ? 'in the cloud'
-                  : 'in local storage on this device'}
-                .
-              </p>
+        <div className="resort-hero-inner">
+          <div className="hero-top-controls">
+            <div className="club-brand-pill">
+              <span className="brand-ball">🎾</span>
+              <span>SMASH CLUB</span>
+              <span className="brand-divider">·</span>
+              <span className="brand-sandbox">LOCAL CLUBHOUSE</span>
             </div>
 
-            {completedSessions.length === 0 ? (
-              <div className="empty-panel">
-                <p>No finished sessions yet.</p>
-                <p>Start a session, log games, and close it out here.</p>
-              </div>
-            ) : (
-              <div className="history-list">
-                {completedSessions.map((session) => (
-                  <SessionSummary
-                    key={session.id}
-                    players={state.players}
-                    session={session}
-                    summary={calculateSessionSummary(session, state.players)}
-                    tone="history"
-                  />
+            <div className="hero-utility-bar">
+              {/* Theme Switcher */}
+              <div className="theme-switcher" role="group" aria-label="Resort theme">
+                {RESORT_THEMES.map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    className={`theme-pill-btn ${themeId === t.id ? 'active' : ''}`}
+                    onClick={() => handleSelectTheme(t.id)}
+                    title={t.tagline}
+                  >
+                    <span>{t.emoji}</span>
+                    <span className="theme-pill-label">{t.shortLabel}</span>
+                  </button>
                 ))}
               </div>
-            )}
-          </section>
-        </>
+
+              {/* Sound Toggle */}
+              <button
+                type="button"
+                className={`icon-clay-btn ${soundEnabled ? 'is-on' : ''}`}
+                onClick={() => {
+                  const next = !soundEnabled
+                  setSoundEnabled(next)
+                  if (next) playPaddlePop(true, 1.2)
+                }}
+                title={soundEnabled ? 'Mute sound effects' : 'Enable sound effects'}
+              >
+                {soundEnabled ? '🔊 SFX' : '🔇 Muted'}
+              </button>
+
+              {/* Quick Demo Reset */}
+              <button
+                type="button"
+                className="icon-clay-btn"
+                onClick={handleReloadDemo}
+                title="Reset to Sunday Sunshine Open Play demo"
+              >
+                🌴 Demo
+              </button>
+            </div>
+          </div>
+
+          <div className="hero-main-row">
+            <div className="hero-title-block">
+              <span className="hero-session-badge">
+                ☀️ {club.activeSession?.name ?? 'Resort Open Play'}
+              </span>
+              <h1>Smash Club</h1>
+              <p className="hero-subtitle">
+                {club.players.length} club members ·{' '}
+                {club.activeSession?.games.length ?? 0} matches played · $
+                {club.sessionSummary?.totalRent.toFixed(2) ?? '0.00'} court tab
+              </p>
+            </div>
+
+            {/* Pettable Mascot Dink */}
+            <div className="mascot-dock">
+              <div className="mascot-speech-bubble" role="status">
+                <span className="mascot-name-tag">DINK THE MASCOT</span>
+                <p>{mascotLine}</p>
+              </div>
+              <button
+                type="button"
+                className={`mascot-avatar-btn ${mascotBouncing ? 'is-bouncing' : ''}`}
+                onClick={handlePetMascot}
+                title="Pet Dink for court wisdom!"
+                aria-label="Pet Dink the pickleball mascot"
+              >
+                <img
+                  src="/art/mascot_dink.jpg"
+                  alt="Dink the Smash Club Mascot"
+                  className="mascot-img"
+                />
+                <span className="mascot-pet-tag">Pet me!</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      {/* Main Content Stage */}
+      <main className="resort-stage">
+        {activeTab === 'arena' && (
+          <LiveCourtArena
+            players={club.players}
+            liveCourt={club.liveCourt}
+            soundEnabled={soundEnabled}
+            onUpdateScore={club.updateLiveScore}
+            onResetScore={club.resetLiveScore}
+            onSwapSides={club.swapLiveSides}
+            onUpdateSlots={club.setLiveSlots}
+            onDraftMatch={club.draftBalancedMatch}
+            onRecordGame={club.recordGame}
+            onMascotSpeak={setMascotLine}
+          />
+        )}
+
+        {activeTab === 'lounge' && (
+          <CourtsideLounge
+            players={club.players}
+            sessions={club.sessions}
+            activeSession={club.activeSession}
+            soundEnabled={soundEnabled}
+            onAddPlayer={club.addPlayer}
+            onSetQueueStatus={club.setQueueStatus}
+            onMagicMatchmaker={club.draftBalancedMatch}
+            onGoToCourt={() => handleSwitchTab('arena')}
+            onMascotSpeak={setMascotLine}
+          />
+        )}
+
+        {activeTab === 'podium' && (
+          <ChampionshipPodium
+            players={club.players}
+            sessions={club.sessions}
+          />
+        )}
+
+        {activeTab === 'split' && (
+          <ResortReceiptModal
+            session={club.activeSession}
+            summary={club.sessionSummary}
+            soundEnabled={soundEnabled}
+            onUpdateRent={club.updateSessionRent}
+            onMascotSpeak={setMascotLine}
+          />
+        )}
+      </main>
+
+      {/* Optional Modal Receipt Preview */}
+      {receiptModalOpen && (
+        <ResortReceiptModal
+          session={club.activeSession}
+          summary={club.sessionSummary}
+          soundEnabled={soundEnabled}
+          isModal
+          onClose={() => setReceiptModalOpen(false)}
+          onUpdateRent={club.updateSessionRent}
+          onMascotSpeak={setMascotLine}
+        />
       )}
 
-      {currentView === 'players' && (
-        <PlayerStatsView players={state.players} sessions={state.sessions} />
-      )}
-
-      {currentView === 'leaderboard' && (
-        <LeaderboardView players={state.players} sessions={state.sessions} />
-      )}
-    </main>
+      {/* Floating Clay Resort Navigation Pill Bar */}
+      <nav className="floating-resort-nav" aria-label="Primary clubhouse navigation">
+        <button
+          type="button"
+          className={`nav-pill-item ${activeTab === 'arena' ? 'active' : ''}`}
+          onClick={() => handleSwitchTab('arena')}
+        >
+          <span className="nav-icon">🏓</span>
+          <span className="nav-label">Court Arena</span>
+        </button>
+        <button
+          type="button"
+          className={`nav-pill-item ${activeTab === 'lounge' ? 'active' : ''}`}
+          onClick={() => handleSwitchTab('lounge')}
+        >
+          <span className="nav-icon">🌴</span>
+          <span className="nav-label">Lounge &amp; Queue</span>
+        </button>
+        <button
+          type="button"
+          className={`nav-pill-item ${activeTab === 'podium' ? 'active' : ''}`}
+          onClick={() => handleSwitchTab('podium')}
+        >
+          <span className="nav-icon">🏆</span>
+          <span className="nav-label">Podium</span>
+        </button>
+        <button
+          type="button"
+          className={`nav-pill-item ${activeTab === 'split' ? 'active' : ''}`}
+          onClick={() => handleSwitchTab('split')}
+        >
+          <span className="nav-icon">🧾</span>
+          <span className="nav-label">Club Split</span>
+        </button>
+      </nav>
+    </div>
   )
 }
 

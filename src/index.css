@@ -1,49 +1,132 @@
-@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;700&family=Space+Grotesk:wght@400;500;700&display=swap');
+:root,
+[data-theme='palm-springs'] {
+  --font-display: 'Fredoka', system-ui, sans-serif;
+  --font-body: 'Plus Jakarta Sans', system-ui, sans-serif;
+  --font-mono: 'Space Mono', ui-monospace, monospace;
 
-:root {
-  font-family: 'Space Grotesk', system-ui, sans-serif;
-  line-height: 1.45;
-  font-weight: 400;
-  color: #f6f4ef;
-  background:
-    radial-gradient(circle at top, rgba(244, 162, 97, 0.24), transparent 28%),
-    linear-gradient(180deg, #081018 0%, #122033 56%, #0b1424 100%);
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  --text: #f6f4ef;
-  --muted-text: rgba(246, 244, 239, 0.72);
-  --accent: #ffd166;
-  --font-mono: 'IBM Plex Mono', monospace;
+  --bg-page: #FFF6E8;
+  --bg-page-accent: radial-gradient(circle at 12% 10%, rgba(255, 198, 128, 0.42), transparent 46%),
+    radial-gradient(circle at 88% 18%, rgba(0, 184, 169, 0.2), transparent 42%);
+  --bg-card: #FFFDF9;
+  --bg-card-soft: #FFF2DE;
+  --border-card: rgba(74, 42, 24, 0.12);
+  --shadow-clay: 0 14px 32px rgba(99, 53, 24, 0.12), 0 4px 0 rgba(99, 53, 24, 0.08);
+  --shadow-btn: 0 6px 0 rgba(62, 31, 14, 0.22);
+
+  --ink-primary: #2B1B12;
+  --ink-secondary: #6E5242;
+  --ink-on-accent: #FFFDF9;
+
+  --accent-primary: #FF6B4A;
+  --accent-primary-deep: #D9482B;
+  --accent-secondary: #00B8A9;
+  --accent-secondary-deep: #008B80;
+  --accent-lime: #C8F135;
+  --accent-lime-ink: #1F2E05;
+  --accent-gold: #FFB703;
+
+  --court-surface: #00A896;
+  --court-kitchen: #FF785A;
+  --court-outer: #F3C79B;
+  --court-line: #FFFDF9;
+
+  --nav-bg: rgba(255, 253, 249, 0.92);
+  --receipt-bg: #FFFDF6;
+  --receipt-ink: #2B1B12;
 }
 
-* {
+[data-theme='poolside-aqua'] {
+  --bg-page: #EAFBFF;
+  --bg-page-accent: radial-gradient(circle at 15% 8%, rgba(0, 180, 216, 0.25), transparent 48%),
+    radial-gradient(circle at 86% 16%, rgba(255, 159, 28, 0.22), transparent 44%);
+  --bg-card: #FFFFFF;
+  --bg-card-soft: #DFF7FC;
+  --border-card: rgba(0, 86, 117, 0.13);
+  --shadow-clay: 0 14px 34px rgba(0, 108, 140, 0.13), 0 4px 0 rgba(0, 108, 140, 0.09);
+  --shadow-btn: 0 6px 0 rgba(0, 68, 92, 0.22);
+
+  --ink-primary: #0B2C3D;
+  --ink-secondary: #436E82;
+  --ink-on-accent: #FFFFFF;
+
+  --accent-primary: #FF8C1A;
+  --accent-primary-deep: #D96B00;
+  --accent-secondary: #00B4D8;
+  --accent-secondary-deep: #0086A8;
+  --accent-lime: #C8F135;
+  --accent-lime-ink: #122E0A;
+  --accent-gold: #FFB703;
+
+  --court-surface: #0096C7;
+  --court-kitchen: #2EC4B6;
+  --court-outer: #ADE8F4;
+  --court-line: #FFFFFF;
+
+  --nav-bg: rgba(255, 255, 255, 0.92);
+  --receipt-bg: #FFFFFF;
+  --receipt-ink: #0B2C3D;
+}
+
+[data-theme='night-stadium'] {
+  --bg-page: #0D1226;
+  --bg-page-accent: radial-gradient(circle at 18% 12%, rgba(212, 255, 42, 0.14), transparent 45%),
+    radial-gradient(circle at 82% 14%, rgba(255, 77, 141, 0.22), transparent 45%);
+  --bg-card: #161E3B;
+  --bg-card-soft: #1F2A52;
+  --border-card: rgba(154, 180, 255, 0.18);
+  --shadow-clay: 0 18px 40px rgba(0, 0, 0, 0.45), 0 4px 0 rgba(0, 0, 0, 0.35);
+  --shadow-btn: 0 6px 0 rgba(0, 0, 0, 0.45);
+
+  --ink-primary: #F4F7FF;
+  --ink-secondary: #A9B7DF;
+  --ink-on-accent: #0D1226;
+
+  --accent-primary: #FF4D8D;
+  --accent-primary-deep: #C92A66;
+  --accent-secondary: #38E4AE;
+  --accent-secondary-deep: #15B382;
+  --accent-lime: #D4FF2A;
+  --accent-lime-ink: #0F1A00;
+  --accent-gold: #FFD166;
+
+  --court-surface: #1A2F63;
+  --court-kitchen: #FF4D8D;
+  --court-outer: #101936;
+  --court-line: #D4FF2A;
+
+  --nav-bg: rgba(22, 30, 59, 0.92);
+  --receipt-bg: #FFFDF6;
+  --receipt-ink: #1C1F2E;
+}
+
+*,
+*::before,
+*::after {
   box-sizing: border-box;
 }
 
-html {
-  min-height: 100%;
-}
-
+html,
 body {
   margin: 0;
-  min-width: 320px;
-  min-height: 100vh;
+  padding: 0;
+  min-height: 100%;
+  background-color: var(--bg-page);
+  background-image: var(--bg-page-accent);
+  color: var(--ink-primary);
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+  transition: background-color 0.35s ease, color 0.25s ease;
 }
 
 button,
-input,
-select {
-  font: inherit;
+input {
+  font-family: inherit;
 }
 
-button:disabled {
-  cursor: not-allowed;
-  opacity: 0.56;
-  transform: none;
-}
-
-#root {
-  min-height: 100vh;
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-display);
+  margin: 0;
 }
